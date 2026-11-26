@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Edit reply</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #fff);
+    --fg: var(--tg-theme-text-color, #111);
+    --hint: var(--tg-theme-hint-color, #888);
+    --field: var(--tg-theme-secondary-bg-color, #f2f2f5);
+  }
+  html, body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { padding: 14px 16px 24px; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+  p { margin: 0 0 12px; color: var(--hint); font-size: 13px; }
+  textarea { box-sizing: border-box; width: 100%; min-height: 60vh; padding: 12px; border: 0; border-radius: 12px;
+    background: var(--field); color: var(--fg); font: inherit; resize: none; outline: none; }
+  #err { color: #d33; font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="who">Edit reply</h1>
+  <p>Change anything, then tap Save. This exact text is what gets sent.</p>
+  <textarea id="t" spellcheck="true" autocapitalize="sentences"></textarea>
+  <div id="err"></div>
+</main>
+<script>
+  // The reply arrives in the link's #fragment, which browsers never send to the web server.
+  const tg = window.Telegram && Telegram.WebApp;
+  const q = new URLSearchParams(location.hash.slice(1));
+  const b64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)));
+  const ta = document.getElementById("t");
+  try {
+    ta.value = b64(q.get("t") || "");
+    if (q.get("n")) document.getElementById("who").textContent = "Reply to " + b64(q.get("n"));
+  } catch (e) { document.getElementById("err").textContent = "Couldn't read the reply from the link."; }
+  if (tg) {
+    tg.ready(); tg.expand();
+    tg.MainButton.setText("Save").show().onClick(() => {
+      const data = JSON.stringify({k: q.get("k"), t: ta.value.trim()});
+      if (new TextEncoder().encode(data).length > 4000) {
+        document.getElementById("err").textContent = "Too long for Telegram — please shorten it a little.";
+        return;
+      }
+      tg.sendData(data);  // closes the editor and hands the text to the bot
+    });
+  }
+</script>
+</body>
+</html>
